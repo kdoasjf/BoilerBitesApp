@@ -13,6 +13,8 @@ import java.time.Duration;
 
 public class Main {
 
+    //This method utilizes PrintWriter to create a local file that contains all of the
+    //user's preferences. It creates new/overrides preferences based on user input.
     public static void savePreferences(boolean vegetarian, String meal, String preference) {
         try (PrintWriter pw = new PrintWriter("preferences.txt")) {
             pw.println(vegetarian);
@@ -24,6 +26,9 @@ public class Main {
         }
     }
 
+    //This method utilizes Scanner to read the local saved file ("preferences.txt") to access
+    //the user's preferences. They can access their previous preference or they can override 
+    //it with new preferences.
     public static String[] loadPreferences() {
         try (Scanner reader = new Scanner(new File("preferences.txt"))) {
             if(!reader.hasNextLine()) {
@@ -60,6 +65,8 @@ public class Main {
         }
     }
 
+    //This method retrieves the Purdue menu API and uses Json to parse through the items. 
+    // It uses timeout to prevent freezing and HTTP status validation. 
     public static JsonNode fetchMenu(String location, String date) throws IOException, InterruptedException {
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
@@ -80,6 +87,9 @@ public class Main {
         return root;
     }
 
+    //This method goes through the fetched menu from the above method through the JsonNode and check if any meal items
+    //match up with the user's preferences. We take a keyword that is inputted from the user and search through the menus
+    //to see if any food items contain that specific word. 
     public static int[] analyzeMenu(JsonNode root, boolean vegOnly, String selectedMeal, String preference) throws IOException{
         JsonNode meals = root.path("Meals");
         if(!meals.isArray()) {
@@ -93,6 +103,10 @@ public class Main {
             if (!mealName.equalsIgnoreCase(selectedMeal)) {
                 continue;
             }
+            //Here we utilize a Sentinel value to be a bit more specific with our outputs. We check if a dining hall meal
+            //(Lunch, Breakfast, Dinner) is closed and if that specific meal is closed at a specific dining hall, we 
+            //return the value -1 indicating a closed meal at that specific dining hall. We use -1 to vary from the other
+            //possible values from this method.
             if (status.equalsIgnoreCase("Closed")) {
                 return new int[]{-1, -1};
             }
@@ -240,6 +254,12 @@ public class Main {
         int bestEligibleCount = 0;
         int closedHalls = 0;
 
+        //This is our main recommendation loop that goes through and uses all our methods from above to finally give a
+        //recommendation to our user based on their inputs. We determine the best hall based on how many "prefered meals"
+        //are avaliable at each dining hall. We put that first priority, then we go through the dining halls and see 
+        //how many "elligible meals" there are. Alternative halls are determined through which dining hall has the most
+        //elligible meals when every dining hall does not have a match for the user's prefered food or when they do not have
+        // a specific preference.
         for(int i = 0; i < diningHallLocs.length; i++) {
             try{
                 JsonNode temp = fetchMenu(diningHallLocs[i], formattedDate);
@@ -269,6 +289,10 @@ public class Main {
             }
             
         }
+        //Here below our are final conditionals, we look to see if first the menu data cannot be accessed, then we 
+        //look to see if all the dining halls are closed for the date. Then we check if there are any alternative options
+        // for the user, then we check if any preferred matches come back and we then recommend our alternative hall option.
+        //But if all goes well and we do get matches, we return the dining hall that has the most prefered options of the user.
         if(menusAccessed == 0) {
             System.out.println("Unable to retrieve menu data.");
         } else if (closedHalls == diningHallLocs.length) {
