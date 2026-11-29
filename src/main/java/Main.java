@@ -82,8 +82,12 @@ public class Main {
         int eligibleCount = 0;
         for(JsonNode mealType : meals) {
             String mealName = mealType.get("Name").asText();
+            String status = mealType.path("Status").asText();
             if (!mealName.equalsIgnoreCase(selectedMeal)) {
                 continue;
+            }
+            if (status.equalsIgnoreCase("Closed")) {
+                return new int[]{-1, -1};
             }
             JsonNode station = mealType.get("Stations");
             for(JsonNode stationType : station) {
@@ -224,12 +228,18 @@ public class Main {
         int bestMatchCount = 0;
         int menusAccessed = 0;
         int bestEligibleCount = 0;
+        int closedHalls = 0;
 
         for(int i = 0; i < diningHallLocs.length; i++) {
             try{
                 JsonNode temp = fetchMenu(diningHallLocs[i], formattedDate);
                 int[] menuCount = analyzeMenu(temp, vegPreference, mealChoice, preference);
                 menusAccessed++;
+                if(menuCount[0] == -1){
+                    closedHalls++;
+                    System.out.println(diningHallLocs[i] + " is closed for the selected meal.");
+                    continue;
+                }
                 if(menuCount[0] > bestMatchCount) {
                     bestMatchCount = menuCount[0];
                     bestHall = diningHallLocs[i];
@@ -251,6 +261,8 @@ public class Main {
         }
         if(menusAccessed == 0) {
             System.out.println("Unable to retrieve menu data.");
+        } else if (closedHalls == diningHallLocs.length) {
+            System.out.println("All dining halls are closed for selected meal.");
         } else if (altEligibleCount == 0) {
             System.out.println("No dining halls with matching/eligible food items were found.");
         } else if (bestMatchCount == 0) {
