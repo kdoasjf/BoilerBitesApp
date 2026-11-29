@@ -7,8 +7,57 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.Scanner;
+import java.io.File;
+import java.io.PrintWriter;
 
 public class Main {
+
+    public static void savePreferences(boolean vegetarian, String meal, String preference) {
+        try (PrintWriter pw = new PrintWriter("preferences.txt")) {
+            pw.println(vegetarian);
+            pw.println(meal);
+            pw.println(preference);
+            System.out.println("User data successfully saved!");
+        } catch (IOException e) {
+            System.out.println("Unable to save user data.");
+        }
+    }
+
+    public static String[] loadPreferences() {
+        try (Scanner reader = new Scanner(new File("preferences.txt"))) {
+            if(!reader.hasNextLine()) {
+                System.out.println("Incomplete preference file");
+                return null;
+            }
+            String veg = reader.nextLine().trim().toLowerCase();
+
+            if(!reader.hasNextLine()) {
+                System.out.println("Incomplete preference file");
+                return null;
+            }
+            String meal = reader.nextLine().trim().toLowerCase();
+
+            String preference = "";
+            if(reader.hasNextLine()) {
+                preference = reader.nextLine().trim().toLowerCase();
+            }
+            if(!veg.equals("true") && !veg.equals("false")) {
+                System.out.println("Entered option is not a valid option.");
+                return null;
+            }
+            if(!meal.equals("breakfast") && !meal.equals("lunch") && !meal.equals("dinner")) {
+                System.out.println("Entered option is not a valid option.");
+                return null;
+            }
+
+
+
+            return new String[]{veg, meal, preference};
+        } catch (IOException e) {
+            System.out.println("Unable to load saved preferences.");
+            return null;
+        }
+    }
 
     public static JsonNode fetchMenu(String location, String date) throws IOException, InterruptedException {
         HttpClient client = HttpClient.newHttpClient();
@@ -61,6 +110,11 @@ public class Main {
         LocalDate today = LocalDate.now();
         String formattedDate = today.toString();
 
+        boolean vegPreference = false;
+        String mealChoice = "";
+        String preference = "";
+        boolean reusePreferences = false;
+        
         System.out.println("========================================");
         System.out.println("              BOILERBITES");
         System.out.println("       Purdue Dining Recommendation");
@@ -69,49 +123,87 @@ public class Main {
         System.out.println("Date: " + formattedDate);
         System.out.println();
 
-        
+        File savedFile = new File("preferences.txt");
+        if(savedFile.exists()) {
+                String[] temp = loadPreferences();
+                if(temp != null) {
+                    System.out.println("Saved preferences found: \n");
+                    System.out.println("Vegetarian Only: " + temp[0]);
+                    System.out.println("Selected Meal: " + temp[1]);
+                    System.out.println("Food Preference: " + temp[2]);
+                    System.out.println();
+                    
+                    String yesOrNo;
+                    do {
+                        System.out.print("Would you like to reuse your saved preferences?\n(yes/no): ");
+                        yesOrNo = input.nextLine();
+                        yesOrNo = yesOrNo.trim().toLowerCase();
+
+                        if(!yesOrNo.equals("yes") && !yesOrNo.equals("no")) {
+                            System.out.println("Invalid option. Try again");
+                        }
+
+                    } while (!yesOrNo.equals("yes") && !yesOrNo.equals("no"));
+                    if(yesOrNo.equals("yes")) {
+                        reusePreferences = true;
+                        vegPreference = Boolean.parseBoolean(temp[0]);
+                        mealChoice = temp[1];
+                        preference = temp[2];  
+                    }
+                }
+        }
+
+       
+
         String vegOption;
-        do {
-            System.out.print("Are you vegetarian? (yes/no): ");
-            vegOption = input.nextLine();
-            vegOption = vegOption.trim().toLowerCase();
+        if(!reusePreferences){
+            do {
+                System.out.print("Are you vegetarian? (yes/no): ");
+                vegOption = input.nextLine();
+                vegOption = vegOption.trim().toLowerCase();
 
-            if(!vegOption.equals("yes") && !vegOption.equals("no")) {
-                System.out.println("Invalid option. Try again");
+                if(!vegOption.equals("yes") && !vegOption.equals("no")) {
+                    System.out.println("Invalid option. Try again");
+                }
+
+            } while (!vegOption.equals("yes") && !vegOption.equals("no"));
+
+            if (vegOption.equals("yes")) {
+                vegPreference = true;
             }
-
-        } while (!vegOption.equals("yes") && !vegOption.equals("no"));
-
-        boolean vegPreference = false;
-        if (vegOption.equals("yes")) {
-            vegPreference = true;
         }
 
 
+        if (!reusePreferences) {
+            do {
+                System.out.print("Which meal are you looking for?\n1. Breakfast\n2. Lunch\n3. Dinner\nEnter your choice: ");
+                mealChoice = input.nextLine();
+                mealChoice = mealChoice.trim();
 
-        String mealChoice;
-        do {
-            System.out.print("Which meal are you looking for?\n1. Breakfast\n2. Lunch\n3. Dinner\nEnter your choice: ");
-            mealChoice = input.nextLine();
-            mealChoice = mealChoice.trim();
+                if(!mealChoice.equals("1") && !mealChoice.equals("2") && !mealChoice.equals("3")) {
+                    System.out.println("Invalid option. Try again");
+                }
 
-            if(!mealChoice.equals("1") && !mealChoice.equals("2") && !mealChoice.equals("3")) {
-                System.out.println("Invalid option. Try again");
+            } while (!mealChoice.equals("1") && !mealChoice.equals("2") && !mealChoice.equals("3"));
+
+            if(mealChoice.equals("1")) {
+                mealChoice = "Breakfast";
+            } else if (mealChoice.equals("2")) {
+                mealChoice = "Lunch";
+            } else {
+                mealChoice = "Dinner";
             }
-
-        } while (!mealChoice.equals("1") && !mealChoice.equals("2") && !mealChoice.equals("3"));
-
-        if(mealChoice.equals("1")) {
-            mealChoice = "Breakfast";
-        } else if (mealChoice.equals("2")) {
-            mealChoice = "Lunch";
-        } else {
-            mealChoice = "Dinner";
+        
+            System.out.print("What food are you craving?\n(Press enter if you have no preference): ");
+            preference = input.nextLine();
+            preference = preference.trim().toLowerCase();
+            System.out.print("Save preferences for future sessions? (yes/no): ");
+            String shouldSave = input.nextLine();
+            shouldSave = shouldSave.trim().toLowerCase();
+            if(shouldSave.equals("yes")) {
+                savePreferences(vegPreference, mealChoice, preference);
+            }
         }
-
-        System.out.print("What food are you craving?\n(Press enter if you have no preference): ");
-        String preference = input.nextLine();
-        preference = preference.trim().toLowerCase();
 
         
         String[] diningHallLocs = {"Wiley", "Ford", "Earhart", "Windsor", "Hillenbrand"};
