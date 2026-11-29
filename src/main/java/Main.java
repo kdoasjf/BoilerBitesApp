@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.Scanner;
 import java.io.File;
 import java.io.PrintWriter;
+import java.time.Duration;
 
 public class Main {
 
@@ -60,10 +61,13 @@ public class Main {
     }
 
     public static JsonNode fetchMenu(String location, String date) throws IOException, InterruptedException {
-        HttpClient client = HttpClient.newHttpClient();
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("https://api.hfs.purdue.edu/menus/v2/locations/" + location + "/" + date))
                 .GET()
+                .timeout(Duration.ofSeconds(10))
                 .build();
         HttpResponse<String> response =
                 client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -76,12 +80,15 @@ public class Main {
         return root;
     }
 
-    public static int[] analyzeMenu(JsonNode root, boolean vegOnly, String selectedMeal, String preference) {
-        JsonNode meals = root.get("Meals");
+    public static int[] analyzeMenu(JsonNode root, boolean vegOnly, String selectedMeal, String preference) throws IOException{
+        JsonNode meals = root.path("Meals");
+        if(!meals.isArray()) {
+            throw new IOException("Invalid Menu Date.");
+        }
         int matchingCount = 0;
         int eligibleCount = 0;
         for(JsonNode mealType : meals) {
-            String mealName = mealType.get("Name").asText();
+            String mealName = mealType.path("Name").asText();
             String status = mealType.path("Status").asText();
             if (!mealName.equalsIgnoreCase(selectedMeal)) {
                 continue;
@@ -89,13 +96,16 @@ public class Main {
             if (status.equalsIgnoreCase("Closed")) {
                 return new int[]{-1, -1};
             }
-            JsonNode station = mealType.get("Stations");
+            JsonNode station = mealType.path("Stations");
             for(JsonNode stationType : station) {
-                JsonNode foods = stationType.get("Items");
+                JsonNode foods = stationType.path("Items");
                 for(JsonNode food : foods) {
-                    String foodName = food.get("Name").asText();
-                    boolean isVeg = food.get("IsVegetarian").asBoolean();
-                    boolean nutrition = food.get("NutritionReady").asBoolean();
+                    String foodName = food.path("Name").asText();
+                    if(foodName.isBlank()){
+                        continue;
+                    }
+                    boolean isVeg = food.path("IsVegetarian").asBoolean();
+                    boolean nutrition = food.path("NutritionReady").asBoolean();
                     if(!vegOnly || (isVeg && nutrition)) {
                         if(foodName.toLowerCase().contains(preference) || preference.isEmpty()) {
                             matchingCount++;   
