@@ -112,6 +112,11 @@ Additional Features
 - [ ] Display nutritional values
 - [ ] Expand allergy/dietary restrictions
 
+## Demo Video
+
+[Watch the BoilerBites Project Demonstration](https://youtu.be/GnOLwF-z0CU)
+
+
 ## Author
 Kirtan Maheswaram
 https://github.com/kdoasjf
