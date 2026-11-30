@@ -62,8 +62,10 @@ Installation:
 Users will launch the app (terminal application), and be prompted/interact with the app where they will enter their desired meal, dietary preference (veg or not), and a food keyword. Finally, they are asked if they want to save their preferences or not. App goes through the menus and recommends a dining hall. 
 
 ## Example Run
+
 The following is an excerpt from an actual application run on November 29, 2026. The user selected vegetarian food, dinner, and pizza as their preferred food.
 
+```text
 ------------ YOUR PREFERENCES ----------
 Vegetarian Only:   true
 Selected Meal:     Dinner
@@ -92,6 +94,9 @@ Total Eligible Options: 37
 
 Enjoy your meal!
 ========================================
+```
+
+Recommendations and menu availability may vary depending on the date, selected meal, and current dining hall menus.
    
 ## Roadmap
 
