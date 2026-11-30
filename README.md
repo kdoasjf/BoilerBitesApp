@@ -26,6 +26,10 @@ BoilerBites is meant to simplify this process by doing the heavy lifting for the
 7. The designed algorithm keeps count of eligible food items that match dietary restrictions and also keeps count of food items that match the keyword entered by the user.
 8. The app then recommends the dining hall that has the most preferred food items, if no preferred matches come up, then the app recommends the dining hall with the most eligible food items.
 
+## System Diagram
+
+![BoilerBites System Diagram](docs/system-diagram.png)
+
 ## Tech Stack
 
 - **Language:** Bash, Java 
